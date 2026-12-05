@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Reminders &amp; Notifications — GreenWatch{% endblock %}
+{% block topbar_title %}Reminders &amp; Notification Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reminders &amp; Notifications ({{ unread_count }} Unread)</h1>
+    <p class="page-subtitle">Reliable local reminders for 7/30/60/90-day inspections, watering cycles, overdue alerts, and attention flags.</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+    <form action="{{ url_for('notifications.sync_now') }}" method="post">
+      <button type="submit" class="btn btn-secondary">🔄 Refresh Reminders</button>
+    </form>
+    <form action="{{ url_for('notifications.mark_all_read') }}" method="post">
+      <button type="submit" class="btn btn-outline">✓ Mark All Read</button>
+    </form>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('notifications.notification_center') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All Categories</option>
+      <option value="inspection_due" {{ 'selected' if filters.category == 'inspection_due' }}>Inspection Due</option>
+      <option value="overdue" {{ 'selected' if filters.category == 'overdue' }}>Overdue Inspection</option>
+      <option value="watering" {{ 'selected' if filters.category == 'watering' }}>Watering Reminder</option>
+      <option value="attention_required" {{ 'selected' if filters.category == 'attention_required' }}>Attention Required</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="status">Read Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="unread" {{ 'selected' if filters.status == 'unread' }}>Unread Only</option>
+      <option value="read" {{ 'selected' if filters.status == 'read' }}>Read History</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('notifications.notification_center') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<div class="grid-2">
+  <!-- Notification History -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🔔 Notification Center ({{ notifications|length }})</h2>
+    </div>
+    {% if notifications %}
+      <div style="display:flex;flex-direction:column;gap:0.75rem;max-height:620px;overflow-y:auto;">
+        {% for n in notifications %}
+          <div style="padding:0.9rem;border-radius:10px;border:1px solid {{ '#86efac' if not n.is_read else 'var(--slate-200)' }};background:{{ 'var(--mint-50)' if not n.is_read else 'var(--slate-50)' }};">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+              <div>
+                <strong>{{ n.title }}</strong>
+                <div class="kpi-note">{{ n.category.replace('_', ' ')|title }} &bull; Due: {{ n.due_date or 'Immediate' }}</div>
+              </div>
+              <span class="badge {{ 'badge-high' if n.priority == 'High' else 'badge-medium' }}">{{ n.priority }}</span>
+            </div>
+            <p style="font-size:0.86rem;color:var(--slate-700);margin:0.45rem 0;">{{ n.message }}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              {% if n.sapling %}
+                <a href="{{ url_for('saplings.sapling_details', sapling_code=n.sapling.sapling_code) }}" class="btn btn-sm btn-outline">Open {{ n.sapling.sapling_code }}</a>
+              {% endif %}
+              {% if not n.is_read %}
+                <form action="{{ url_for('notifications.mark_read', notif_id=n.id) }}" method="post">
+                  <button type="submit" class="btn btn-sm btn-primary">Mark as Read</button>
+                </form>
+              {% else %}
+                <span class="badge badge-resolved">Read</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No notifications match this filter.</p></div>
+    {% endif %}
+  </div>
+
+  <!-- Upcoming Monitoring Schedule -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📅 Upcoming &amp; Due Monitoring Schedule</h2>
+      <span class="badge badge-blue">Next 14 Days</span>
+    </div>
+    {% if schedule %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Due Date</th>
+              <th>Sapling</th>
+              <th>Scheduled Task</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in schedule[:25] %}
+              <tr>
+                <td><strong>{{ item.due_date }}</strong></td>
+                <td>
+                  <a href="{{ url_for('saplings.sapling_details', sapling_code=item.sapling.sapling_code) }}"><strong>{{ item.sapling.sapling_code }}</strong></a>
+                  <div class="kpi-note">{{ item.sapling.species_name.split(' (')[0] }}</div>
+                </td>
+                <td>{{ item.task }}</td>
+                <td>
+                  <span class="badge {{ 'badge-overdue' if item.status == 'Overdue' else ('badge-due' if item.status == 'Due Now' else 'badge-upcoming') }}">{{ item.status }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No scheduled tasks in the next 14 days.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

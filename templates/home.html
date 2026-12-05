@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}GreenWatch — Community Tree Plantation &amp; Digital Survival Monitoring{% endblock %}
+
+{% block public_content %}
+<section class="hero">
+  <div>
+    <span class="hero-tag">Community Tree Plantation &bull; Digital Survival Monitoring</span>
+    <h1>Every Planted Sapling Counted, Tracked, and Nurtured to Maturity.</h1>
+    <p>
+      Community plantation drives succeed when long-term care matches planting-day enthusiasm.
+      GreenWatch brings together digital sapling registration, QR-based tree tracking, dated field inspections,
+      real-time survival-rate analytics, attention alerts, and coordinated tree care and replacement in one platform.
+    </p>
+    <div class="hero-actions">
+      {% if current_user %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-lg btn-primary">Open Monitoring Dashboard</a>
+        <a href="{{ url_for('saplings.register_sapling') }}" class="btn btn-lg btn-outline" style="background:#fff;">Register New Sapling</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-lg btn-primary">Login to Monitor</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-lg btn-outline" style="background:#fff;">Join as Volunteer</a>
+      {% endif %}
+      <a href="{{ url_for('analytics.plantation_map') }}" class="btn btn-lg btn-secondary">Explore Plantation Map</a>
+    </div>
+  </div>
+  <div style="text-align:center;">
+    <img src="{{ url_for('static', filename='img/hero-trees.svg') }}" alt="Community Tree Plantation Illustration" style="width:100%;max-width:390px;border-radius:18px;" />
+  </div>
+</section>
+
+<!-- Live Public Statistics -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Saplings Planted</div>
+    <div class="kpi-value">{{ analytics.overall.total_planted }}</div>
+    <div class="kpi-note">Across {{ analytics.total_zones }} plantation zones</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Verified Survival Rate</div>
+    <div class="kpi-value">{{ analytics.overall.survival_rate }}%</div>
+    <div class="kpi-note">{{ analytics.overall.alive }} confirmed alive from latest checks</div>
+  </div>
+  <div class="kpi-card kpi-blue">
+    <div class="kpi-label">Inspection Coverage</div>
+    <div class="kpi-value">{{ analytics.overall.inspection_coverage }}%</div>
+    <div class="kpi-note">{{ analytics.overall.inspected }} of {{ analytics.overall.total_planted }} inspected</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-label">Needs Attention / Dead</div>
+    <div class="kpi-value">{{ analytics.overall.needs_attention }} / {{ analytics.overall.dead }}</div>
+    <div class="kpi-note">{{ analytics.overall.uninspected }} pending verification</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Community Volunteers</div>
+    <div class="kpi-value">{{ analytics.total_volunteers }}</div>
+    <div class="kpi-note">{{ analytics.total_drives }} plantation drives organized</div>
+  </div>
+</section>
+
+<!-- Core Platform Lifecycle -->
+<div style="margin-bottom:0.75rem;">
+  <h2 style="font-size:1.25rem;color:var(--forest-900);">End-to-End Plantation Stewardship Lifecycle</h2>
+</div>
+<section class="methodology-strip">
+  <div class="method-step">
+    <div class="method-num">1</div>
+    <h3>PLANT</h3>
+    <p class="page-subtitle">Community tree plantation drives across neighborhood &amp; green zones</p>
+  </div>
+  <div class="method-step">
+    <div class="method-num">2</div>
+    <h3>REGISTER</h3>
+    <p class="page-subtitle">Digital sapling registry, GPS coordinates &amp; QR-based tree tags</p>
+  </div>
+  <div class="method-step">
+    <div class="method-num">3</div>
+    <h3>INSPECT</h3>
+    <p class="page-subtitle">Dated 7, 30, 60 &amp; 90-day field logs preserving full history</p>
+  </div>
+  <div class="method-step">
+    <div class="method-num">4</div>
+    <h3>ANALYSE</h3>
+    <p class="page-subtitle">Live survival-rate analytics = (Alive / Total Planted) &times; 100</p>
+  </div>
+  <div class="method-step">
+    <div class="method-num">5</div>
+    <h3>ACT</h3>
+    <p class="page-subtitle">Attention alerts, timely watering care &amp; dead sapling replacement</p>
+  </div>
+</section>
+
+<!-- Platform Capabilities Overview -->
+<section class="grid-3" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:0.45rem;">📷 QR-Based Tree Tracking</h3>
+    <p class="page-subtitle">Every sapling receives a unique QR label linking directly to its plantation profile, GPS location, and dated care timeline.</p>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:0.45rem;">🚨 Attention Alerts &amp; Care</h3>
+    <p class="page-subtitle">Automated flags highlight saplings needing watering, overdue inspections, or replacement so volunteers intervene quickly.</p>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:0.45rem;">🤝 Community Participation</h3>
+    <p class="page-subtitle">Residents and volunteers join drives, adopt saplings, log field inspections, and track collective environmental stewardship.</p>
+  </div>
+</section>
+
+<div class="grid-2">
+  <!-- Environmental Impact Estimates -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🌍 Estimated Ecological Impact</h2>
+      <span class="badge badge-blue">Model Estimate</span>
+    </div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">
+      Calculations below are <strong>clearly marked estimates</strong> derived strictly from the
+      <strong>{{ analytics.environmental_estimates.alive_basis }} living saplings</strong> verified in the database.
+    </p>
+    <div class="grid-2">
+      <div style="background:var(--mint-50);padding:1rem;border-radius:10px;border:1px solid var(--mint-100);">
+        <div class="kpi-label">Est. CO₂ Sequestration</div>
+        <div class="kpi-value" style="font-size:1.5rem;">{{ analytics.environmental_estimates.co2_kg_per_year }} kg/yr</div>
+        <div class="kpi-note">~{{ analytics.environmental_estimates.co2_factor }} kg/sapling/yr estimate</div>
+      </div>
+      <div style="background:var(--sky-50);padding:1rem;border-radius:10px;border:1px solid var(--sky-100);">
+        <div class="kpi-label">Est. Oxygen Contribution</div>
+        <div class="kpi-value" style="font-size:1.5rem;">{{ analytics.environmental_estimates.o2_kg_per_year }} kg/yr</div>
+        <div class="kpi-note">~{{ analytics.environmental_estimates.o2_factor }} kg/sapling/yr estimate</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <a href="{{ url_for('analytics.plantation_map') }}" class="btn btn-sm btn-outline">View Interactive Map →</a>
+      <a href="{{ url_for('drives.list_drives') }}" class="btn btn-sm btn-outline">Join Community Drives →</a>
+    </div>
+  </div>
+
+  <!-- Recent Plantation Drives -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🌳 Recent Community Drives</h2>
+      <a href="{{ url_for('drives.list_drives') }}" class="btn btn-sm btn-outline">All Drives</a>
+    </div>
+    {% if recent_drives %}
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        {% for d in recent_drives %}
+          <div style="padding:0.75rem;background:var(--slate-50);border-radius:10px;border:1px solid var(--slate-200);display:flex;justify-content:space-between;align-items:center;gap:0.75rem;">
+            <div>
+              <strong>{{ d.title }}</strong>
+              <div class="kpi-note">{{ d.location }} &bull; {{ d.drive_date }}</div>
+            </div>
+            <span class="badge {{ 'badge-alive' if d.status == 'Completed' else ('badge-blue' if d.status == 'Active' else 'badge-upcoming') }}">{{ d.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="page-subtitle">No plantation drives recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick QR Lookup on Home Page -->
+<div class="card" style="margin-top:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">🔍 Quick Public Sapling Lookup</h2>
+    <span class="kpi-note">Scan a sapling QR tag or enter its Sapling ID</span>
+  </div>
+  <form action="{{ url_for('saplings.lookup_sapling') }}" method="get" style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+    <input type="text" name="sapling_code" placeholder="Enter Sapling ID (e.g. SAP-2026-0001)" style="max-width:360px;" required />
+    <button type="submit" class="btn btn-primary">View Sapling History</button>
+  </form>
+</div>
+{% endblock %}

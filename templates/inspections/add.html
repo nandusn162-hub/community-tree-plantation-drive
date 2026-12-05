@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Add Inspection — GreenWatch{% endblock %}
+{% block topbar_title %}Record New Field Inspection{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Add Sapling Inspection</h1>
+    <p class="page-subtitle">Appends a dated inspection record while preserving all earlier inspection history.</p>
+  </div>
+  <a href="{{ url_for('inspections.inspection_log') }}" class="btn btn-outline">← Back to Inspection Log</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🩺 Inspection Form</h2>
+      <span class="badge badge-alive">History Preserved</span>
+    </div>
+    <form action="{{ url_for('inspections.add_inspection') }}" method="post" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="sapling_id">Select Sapling *</label>
+        <select id="sapling_id" name="sapling_id" required>
+          <option value="">-- Choose Sapling --</option>
+          {% for s in saplings %}
+            <option value="{{ s.id }}" {{ 'selected' if selected_sapling and selected_sapling.id == s.id }}>
+              {{ s.sapling_code }} — {{ s.species_name }} ({{ s.zone.code if s.zone }} | Current: {{ s.current_condition }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="inspection_date">Inspection Date *</label>
+          <input type="date" id="inspection_date" name="inspection_date" value="{{ today }}" required />
+        </div>
+        <div class="form-group">
+          <label for="milestone_tag">Monitoring Milestone</label>
+          <select id="milestone_tag" name="milestone_tag">
+            <option value="Auto">Auto-Detect (7/30/60/90d)</option>
+            <option value="7-Day">7-Day Check</option>
+            <option value="30-Day">30-Day Check</option>
+            <option value="60-Day">60-Day Check</option>
+            <option value="90-Day">90-Day Check</option>
+            <option value="Periodic">Periodic Check</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="condition">Observed Condition *</label>
+          <select id="condition" name="condition" required>
+            <option value="Alive">Alive (Healthy)</option>
+            <option value="Needs Attention">Needs Attention</option>
+            <option value="Dead">Dead</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="height_cm">Sapling Height (cm, Optional)</label>
+          <input type="number" step="0.1" min="0" id="height_cm" name="height_cm" placeholder="e.g. 58.5" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="inspector_name">Inspector Name *</label>
+        <input type="text" id="inspector_name" name="inspector_name" value="{{ current_user.full_name }}" required />
+      </div>
+
+      <div class="form-group" style="flex-direction:row;align-items:center;gap:0.55rem;">
+        <input type="checkbox" id="watering_done" name="watering_done" style="width:auto;" checked />
+        <label for="watering_done" style="margin:0;">Watering / basin irrigation performed during this inspection</label>
+      </div>
+
+      <div class="form-group">
+        <label for="watering_details">Watering or Maintenance Details</label>
+        <input type="text" id="watering_details" name="watering_details" placeholder="e.g. 10L watering + organic mulching" />
+      </div>
+
+      <div class="form-group">
+        <label for="action_required">Action Required (If Any)</label>
+        <input type="text" id="action_required" name="action_required" placeholder="e.g. Repair bamboo tree guard / Neem oil spray" />
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Inspection Notes</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="Observations on leaf health, soil moisture, pests, or stem growth..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="condition_photo">Photograph of Current Condition (Optional)</label>
+        <input type="file" id="condition_photo" name="condition_photo" accept="image/*" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Save Dated Inspection Record</button>
+    </form>
+  </div>
+
+  <!-- Selected Sapling Context & Prior History -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📜 Previous Inspection History</h2>
+    </div>
+    {% if selected_sapling %}
+      <div style="margin-bottom:1rem;padding:0.85rem;background:var(--mint-50);border-radius:10px;border:1px solid var(--mint-100);">
+        <strong>{{ selected_sapling.sapling_code }}</strong> &bull; {{ selected_sapling.species_name }}<br/>
+        <span class="kpi-note">Planted: {{ selected_sapling.plantation_date }} ({{ selected_sapling.days_since_plantation }} days old) &bull; Current Status: <strong>{{ selected_sapling.current_condition }}</strong></span>
+      </div>
+      {% if selected_sapling.inspections %}
+        <div class="timeline">
+          {% for rec in selected_sapling.inspections %}
+            <div class="timeline-item">
+              <div style="display:flex;justify-content:space-between;">
+                <strong>{{ rec.inspection_date }} ({{ rec.milestone_tag }})</strong>
+                <span class="badge {{ 'badge-alive' if rec.condition == 'Alive' else ('badge-attention' if rec.condition == 'Needs Attention' else 'badge-dead') }}">{{ rec.condition }}</span>
+              </div>
+              <div class="kpi-note">By {{ rec.inspector_name }}{% if rec.height_cm %} &bull; {{ rec.height_cm }} cm{% endif %}</div>
+              <p style="font-size:0.86rem;margin-top:0.25rem;">{{ rec.notes or '—' }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="page-subtitle">This will be the first recorded inspection for {{ selected_sapling.sapling_code }}.</p>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <img src="{{ url_for('static', filename='img/empty-sapling.svg') }}" alt="Select a sapling" />
+        <p>Select a sapling from the dropdown (or open "+ Log Inspection" from any sapling's details page) to review its prior inspections here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

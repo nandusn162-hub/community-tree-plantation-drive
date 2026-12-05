@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Attention Alerts — GreenWatch{% endblock %}
+{% block topbar_title %}Attention Alerts &amp; Care Action Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Attention Alerts Dashboard</h1>
+    <p class="page-subtitle">Automatically flags saplings needing care, overdue inspections, missing follow-ups, watering needs, or dead replacements.</p>
+  </div>
+  <a href="{{ url_for('reports.export_csv', report_type='attention_overdue') }}" class="btn btn-outline">Download Attention CSV</a>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card kpi-red">
+    <div class="kpi-label">Open Alerts</div>
+    <div class="kpi-value">{{ counts.total_open }}</div>
+    <div class="kpi-note">{{ counts.critical }} Critical &bull; {{ counts.high }} High &bull; {{ counts.medium }} Medium</div>
+  </div>
+  <div class="kpi-card kpi-red">
+    <div class="kpi-label">Dead (Needs Replacement)</div>
+    <div class="kpi-value">{{ counts.dead }}</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-label">Needs Attention</div>
+    <div class="kpi-value">{{ counts.needs_attention }}</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-label">Overdue / Missing Check</div>
+    <div class="kpi-value">{{ counts.overdue }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Resolved Alerts</div>
+    <div class="kpi-value" style="color:var(--forest-700);">{{ counts.total_resolved }}</div>
+  </div>
+</section>
+
+<form method="get" action="{{ url_for('alerts.alerts_dashboard') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="status">Alert State / Category</label>
+    <select id="status" name="status">
+      <option value="Open" {{ 'selected' if filters.status == 'Open' }}>Open Alerts Only</option>
+      <option value="All" {{ 'selected' if filters.status == 'All' }}>All Alerts (Open &amp; Resolved)</option>
+      <option value="Resolved" {{ 'selected' if filters.status == 'Resolved' }}>Resolved Only</option>
+      <option value="Dead" {{ 'selected' if filters.status == 'Dead' }}>Dead</option>
+      <option value="Needs Attention" {{ 'selected' if filters.status == 'Needs Attention' }}>Needs Attention</option>
+      <option value="Overdue Inspection" {{ 'selected' if filters.status == 'Overdue Inspection' }}>Overdue Inspection</option>
+      <option value="Missing Follow-Up" {{ 'selected' if filters.status == 'Missing Follow-Up' }}>Missing Follow-Up</option>
+      <option value="Watering / Maintenance" {{ 'selected' if filters.status == 'Watering / Maintenance' }}>Watering / Maintenance</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="zone_id">Zone</label>
+    <select id="zone_id" name="zone_id">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+        <option value="{{ z.id }}" {{ 'selected' if filters.zone_id == z.id }}>{{ z.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="species">Species</label>
+    <select id="species" name="species">
+      <option value="">All Species</option>
+      {% for sp in species_list %}
+        <option value="{{ sp }}" {{ 'selected' if filters.species == sp }}>{{ sp }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('alerts.alerts_dashboard') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">🚨 Flagged Saplings ({{ alerts|length }})</h2>
+  </div>
+  {% if alerts %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sapling</th>
+            <th>Category &amp; Priority</th>
+            <th>Reasons</th>
+            <th>Resolution Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+            <tr>
+              <td>
+                <a href="{{ url_for('saplings.sapling_details', sapling_code=a.sapling.sapling_code) }}"><strong>{{ a.sapling.sapling_code }}</strong></a>
+                <div class="kpi-note">{{ a.sapling.species_name }} &bull; {{ a.sapling.zone.name if a.sapling.zone }}</div>
+              </td>
+              <td>
+                <div><strong>{{ a.category }}</strong></div>
+                <span class="badge {{ 'badge-critical' if a.priority == 'Critical' else ('badge-high' if a.priority == 'High' else ('badge-medium' if a.priority == 'Medium' else 'badge-low')) }}">{{ a.priority }} Priority</span>
+              </td>
+              <td style="max-width:340px;">
+                <ul style="padding-left:1rem;font-size:0.84rem;color:var(--slate-700);">
+                  {% for r in a.reasons %}
+                    <li>{{ r }}</li>
+                  {% endfor %}
+                </ul>
+              </td>
+              <td>
+                {% if a.is_resolved %}
+                  <span class="badge badge-resolved">Resolved</span>
+                  {% if a.latest_care %}<div class="kpi-note">{{ a.latest_care.action_taken }}</div>{% endif %}
+                {% else %}
+                  <span class="badge badge-overdue">Action Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  {% if a.sapling.current_condition == 'Dead' and not a.sapling.is_replaced %}
+                    <button type="button" class="btn btn-sm btn-danger"
+                            data-open-modal="replaceModal"
+                            data-sapling-id="{{ a.sapling.id }}"
+                            data-sapling-code="{{ a.sapling.sapling_code }}">
+                      Replace Dead
+                    </button>
+                  {% else %}
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-open-modal="careModal"
+                            data-sapling-id="{{ a.sapling.id }}"
+                            data-sapling-code="{{ a.sapling.sapling_code }}"
+                            data-alert-type="{{ a.category }}">
+                      Log Care Action
+                    </button>
+                  {% endif %}
+                  <a href="{{ url_for('inspections.add_inspection', sapling_code=a.sapling.sapling_code) }}" class="btn btn-sm btn-outline">Inspect</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>No alerts matching this filter!</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <!-- Care Action History -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">🛠️ Care Action History</h2></div>
+    {% if action_history %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Sapling</th><th>Action Taken</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in action_history %}
+              <tr>
+                <td>{{ c.action_date }}</td>
+                <td><a href="{{ url_for('saplings.sapling_details', sapling_code=c.sapling.sapling_code) }}"><strong>{{ c.sapling.sapling_code }}</strong></a></td>
+                <td>{{ c.action_taken }}<div class="kpi-note">By {{ c.performed_by }}</div></td>
+                <td><span class="badge {{ 'badge-resolved' if c.status == 'Resolved' else 'badge-inprogress' }}">{{ c.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="page-subtitle">No care actions logged yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Replacement Records -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">🌱 Dead Sapling Replacements</h2></div>
+    {% if replacement_history %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Original</th><th>Replacement</th><th>Reason</th></tr></thead>
+          <tbody>
+            {% for rep in replacement_history %}
+              <tr>
+                <td>{{ rep.replacement_date }}</td>
+                <td><a href="{{ url_for('saplings.sapling_details', sapling_code=rep.original_sapling.sapling_code) }}"><strong>{{ rep.original_sapling.sapling_code }}</strong></a></td>
+                <td>
+                  {% if rep.replacement_sapling %}
+                    <a href="{{ url_for('saplings.sapling_details', sapling_code=rep.replacement_sapling.sapling_code) }}"><strong>{{ rep.replacement_sapling.sapling_code }}</strong></a>
+                  {% else %}
+                    Logged Only
+                  {% endif %}
+                </td>
+                <td>{{ rep.reason }}<div class="kpi-note">By {{ rep.replaced_by }}</div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="page-subtitle">No replacement records logged yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Care Action Modal -->
+<div class="modal-backdrop" id="careModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h2 class="card-title">Log Care Action — <span data-modal-sapling-code></span></h2>
+      <button type="button" class="flash-close" data-close-modal>&times;</button>
+    </div>
+    <form action="{{ url_for('alerts.add_care_action') }}" method="post">
+      <input type="hidden" name="sapling_id" value="" />
+      <div class="form-group">
+        <label>Alert Type</label>
+        <input type="text" name="alert_type" value="Maintenance" required />
+      </div>
+      <div class="form-group">
+        <label>Care Action Taken *</label>
+        <input type="text" name="action_taken" placeholder="e.g. Watered 15L, added organic mulch, repaired guard" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Performed By *</label>
+          <input type="text" name="performed_by" value="{{ current_user.full_name }}" required />
+        </div>
+        <div class="form-group">
+          <label>Alert Resolution Status</label>
+          <select name="status">
+            <option value="Resolved">Resolved</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Open">Open</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Additional Notes</label>
+        <textarea name="notes" rows="2"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Care Action</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Replace Dead Sapling Modal -->
+<div class="modal-backdrop" id="replaceModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h2 class="card-title">Replace Dead Sapling — <span data-modal-sapling-code></span></h2>
+      <button type="button" class="flash-close" data-close-modal>&times;</button>
+    </div>
+    <form action="{{ url_for('alerts.replace_dead_sapling') }}" method="post">
+      <input type="hidden" name="original_sapling_id" value="" />
+      <div class="form-group">
+        <label>New Replacement Sapling ID (Optional — auto-registers with QR)</label>
+        <input type="text" name="new_sapling_code" placeholder="e.g. SAP-2026-0099" />
+      </div>
+      <div class="form-group">
+        <label>New Species Name</label>
+        <input type="text" name="new_species_name" placeholder="Leave blank to keep original species" />
+      </div>
+      <div class="form-group">
+        <label>Reason for Mortality / Replacement *</label>
+        <input type="text" name="reason" placeholder="e.g. Heat stress / Root rot" required />
+      </div>
+      <div class="form-group">
+        <label>Replaced By *</label>
+        <input type="text" name="replaced_by" value="{{ current_user.full_name }}" required />
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" rows="2"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Replacement</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

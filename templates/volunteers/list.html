@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Management &amp; Leaderboard — GreenWatch{% endblock %}
+{% block topbar_title %}Volunteer Management &amp; Contribution Leaderboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Community Volunteers ({{ volunteer_rows|length }})</h1>
+    <p class="page-subtitle">Contribution dashboard, leaderboard, participation history, and digital certificates.</p>
+  </div>
+  <a href="{{ url_for('reports.export_csv', report_type='volunteer_summary') }}" class="btn btn-outline">Export Volunteers CSV</a>
+</div>
+
+<form method="get" action="{{ url_for('volunteers.list_volunteers') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="q">Search Volunteer Name / Email</label>
+    <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="Search volunteers..." />
+  </div>
+  <div class="form-group">
+    <label for="department">Department / Eco Club</label>
+    <select id="department" name="department">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}" {{ 'selected' if filters.department == d }}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('volunteers.list_volunteers') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">🏆 Community Leaderboard &amp; Contributions</h2>
+  </div>
+  {% if volunteer_rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Volunteer</th>
+            <th>Department / Club</th>
+            <th>Saplings Planted</th>
+            <th>Alive Count</th>
+            <th>Volunteer Survival %</th>
+            <th>Drives</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in volunteer_rows %}
+            <tr>
+              <td><strong>#{{ loop.index }}</strong></td>
+              <td>
+                <a href="{{ url_for('volunteers.volunteer_profile', volunteer_id=row.volunteer.id) }}">
+                  <strong>{{ row.volunteer.display_name }}</strong>
+                </a>
+                <div class="kpi-note">{{ row.volunteer.user.email if row.volunteer.user }}</div>
+              </td>
+              <td>{{ row.volunteer.department }}</td>
+              <td><strong>{{ row.total_planted }}</strong></td>
+              <td style="color:var(--forest-700);font-weight:700;">{{ row.alive_count }}</td>
+              <td>{{ row.survival_pct }}%</td>
+              <td>{{ row.drives_count }}</td>
+              <td>
+                <div style="display:flex;gap:0.4rem;">
+                  <a href="{{ url_for('volunteers.volunteer_profile', volunteer_id=row.volunteer.id) }}" class="btn btn-sm btn-outline">Profile</a>
+                  <a href="{{ url_for('volunteers.certificate', volunteer_id=row.volunteer.id) }}" class="btn btn-sm btn-secondary">Certificate</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><p>No volunteers match your search.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

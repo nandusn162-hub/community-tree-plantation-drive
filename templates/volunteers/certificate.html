@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Participation Certificate — {{ volunteer.display_name }}{% endblock %}
+{% block topbar_title %}Digital Volunteer Participation Certificate{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1>Digital Volunteer Participation Certificate</h1>
+    <p class="page-subtitle">Print or save as PDF for volunteer recognition and records.</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;">
+    <button type="button" onclick="window.print()" class="btn btn-primary">🖨️ Print / Save PDF</button>
+    <a href="{{ url_for('volunteers.volunteer_profile', volunteer_id=volunteer.id) }}" class="btn btn-outline">← Back to Profile</a>
+  </div>
+</div>
+
+<div class="card" style="max-width:860px;margin:0 auto;padding:3rem;border:6px double var(--forest-800);background:linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%);text-align:center;">
+  <div style="font-size:2.4rem;margin-bottom:0.4rem;">🌿</div>
+  <div style="text-transform:uppercase;letter-spacing:0.14em;font-weight:800;color:var(--forest-700);font-size:0.85rem;">
+    GreenWatch &bull; Community Tree Plantation Drive
+  </div>
+  <h1 style="font-size:2.1rem;color:var(--forest-950);margin:0.8rem 0 0.5rem;">Certificate of Ecological Stewardship</h1>
+  <p style="color:var(--slate-600);margin-bottom:1.5rem;">This certificate is proudly presented to</p>
+  <div style="font-size:2rem;font-weight:800;color:var(--forest-800);border-bottom:2px solid var(--forest-600);display:inline-block;padding:0 1.5rem 0.35rem;margin-bottom:1.25rem;">
+    {{ volunteer.display_name }}
+  </div>
+  <p style="max-width:640px;margin:0 auto 1.6rem;color:var(--slate-700);font-size:1rem;">
+    from <strong>{{ volunteer.department }}</strong> in recognition of active participation in community tree plantation drives,
+    planting <strong>{{ total_planted }}</strong> tracked sapling(s) (with <strong>{{ alive_count }}</strong> confirmed surviving)
+    and participating in <strong>{{ volunteer.drive_participations|length }}</strong> plantation drive(s).
+  </p>
+  <div style="display:flex;justify-content:space-around;margin-top:2.2rem;padding-top:1rem;border-top:1px solid var(--slate-200);font-size:0.88rem;color:var(--slate-600);">
+    <div>
+      <strong>Date Joined</strong><br/>{{ volunteer.joined_at }}
+    </div>
+    <div>
+      <strong>Certificate ID</strong><br/>GW-CERT-{{ volunteer.id }}-2026
+    </div>
+    <div>
+      <strong>Program Coordinator</strong><br/>GreenWatch Monitoring System
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Printable Plantation Summary — GreenWatch{% endblock %}
+{% block topbar_title %}Printable Project Summary Report{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1>Printable Plantation Summary</h1>
+    <p class="page-subtitle">Generated on {{ generated_date }} directly from the SQLite database.</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;">
+    <button type="button" onclick="window.print()" class="btn btn-primary">🖨️ Print / Save PDF</button>
+    <a href="{{ url_for('reports.reports_hub') }}" class="btn btn-outline">← Back to Reports</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <h1 style="color:var(--forest-900);margin-bottom:0.25rem;">Community Tree Plantation Drive — Digital Survival Monitoring Report</h1>
+  <p class="kpi-note">Report Date: {{ generated_date }} &bull; Methodology: PLANT &rarr; REGISTER &rarr; INSPECT &rarr; ANALYSE &rarr; ACT</p>
+  <div class="formula-box" style="margin-top:0.85rem;">
+    Survival Rate (%) = (Alive Saplings &divide; Total Planted) &times; 100 = ({{ analytics.overall.alive }} &divide; {{ analytics.overall.total_planted }}) &times; 100 = {{ analytics.overall.survival_rate }}%
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Total Planted</div><div class="kpi-value">{{ analytics.overall.total_planted }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Alive</div><div class="kpi-value">{{ analytics.overall.alive }}</div></div>
+  <div class="kpi-card kpi-amber"><div class="kpi-label">Needs Attention</div><div class="kpi-value">{{ analytics.overall.needs_attention }}</div></div>
+  <div class="kpi-card kpi-red"><div class="kpi-label">Dead</div><div class="kpi-value">{{ analytics.overall.dead }}</div></div>
+  <div class="kpi-card kpi-slate"><div class="kpi-label">Uninspected</div><div class="kpi-value">{{ analytics.overall.uninspected }}</div></div>
+  <div class="kpi-card kpi-blue"><div class="kpi-label">Inspection Coverage</div><div class="kpi-value">{{ analytics.overall.inspection_coverage }}%</div></div>
+</section>
+
+<div class="grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Species-Wise Survival Summary</h2></div>
+    <table>
+      <thead><tr><th>Species</th><th>Planted</th><th>Alive</th><th>Dead</th><th>Survival %</th></tr></thead>
+      <tbody>
+        {% for sp in analytics.species_stats %}
+          <tr>
+            <td>{{ sp.species_name }}</td><td>{{ sp.total_planted }}</td><td>{{ sp.alive }}</td><td>{{ sp.dead }}</td><td><strong>{{ sp.survival_rate }}%</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Zone-Wise Survival Summary</h2></div>
+    <table>
+      <thead><tr><th>Zone</th><th>Planted</th><th>Alive</th><th>Dead</th><th>Survival %</th></tr></thead>
+      <tbody>
+        {% for z in analytics.zone_stats %}
+          <tr>
+            <td>{{ z.zone_name }}</td><td>{{ z.total_planted }}</td><td>{{ z.alive }}</td><td>{{ z.dead }}</td><td><strong>{{ z.survival_rate }}%</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Environmental Impact Estimates (Based on {{ analytics.environmental_estimates.alive_basis }} Alive Saplings)</h2></div>
+  <p>Estimated Annual CO₂ Sequestration: <strong>{{ analytics.environmental_estimates.co2_kg_per_year }} kg/year</strong> &bull;
+     Estimated Annual Oxygen Output: <strong>{{ analytics.environmental_estimates.o2_kg_per_year }} kg/year</strong>
+     (clearly labeled educational estimates).</p>
+</div>
+{% endblock %}

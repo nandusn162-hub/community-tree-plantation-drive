@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}{{ sapling.sapling_code }} — Sapling Details{% endblock %}
+{% block topbar_title %}Sapling Details: {{ sapling.sapling_code }}{% endblock %}
+
+{% block content %}
+{% set cond = sapling.current_condition %}
+{% set latest = sapling.latest_inspection %}
+
+<div class="page-header">
+  <div>
+    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <h1>{{ sapling.sapling_code }} — {{ sapling.species_name }}</h1>
+      <span class="badge {{ 'badge-alive' if cond == 'Alive' else ('badge-attention' if cond == 'Needs Attention' else ('badge-dead' if cond == 'Dead' else 'badge-uninspected')) }}" style="font-size:0.88rem;">
+        {{ 'Pending Verification (Uninspected)' if cond == 'Uninspected' else cond }}
+      </span>
+      {% if sapling.is_replaced %}
+        <span class="badge badge-resolved">Replaced</span>
+      {% endif %}
+    </div>
+    <p class="page-subtitle">Planted {{ sapling.plantation_date }} ({{ sapling.days_since_plantation }} days ago) &bull; {{ sapling.zone.name if sapling.zone }}</p>
+  </div>
+
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;" class="no-print">
+    {% if current_user %}
+      <a href="{{ url_for('inspections.add_inspection', sapling_code=sapling.sapling_code) }}" class="btn btn-primary">+ Log Inspection</a>
+      <a href="{{ url_for('saplings.edit_sapling', sapling_code=sapling.sapling_code) }}" class="btn btn-outline">Edit Details</a>
+    {% endif %}
+    <a href="{{ url_for('saplings.qr_print_sheet', code=sapling.sapling_code) }}" class="btn btn-secondary">Print QR Label</a>
+    <a href="{{ url_for('saplings.download_qr', sapling_code=sapling.sapling_code) }}" class="btn btn-outline">Download QR PNG</a>
+  </div>
+</div>
+
+<div class="grid-3" style="margin-bottom:1.25rem;">
+  <!-- Plantation Information -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🌱 Plantation Record</h2>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.55rem;font-size:0.9rem;">
+      <div><strong>Sapling ID:</strong> {{ sapling.sapling_code }}</div>
+      <div><strong>Species:</strong> {{ sapling.species_name }}</div>
+      <div><strong>Zone:</strong> {{ sapling.zone.name if sapling.zone else '—' }}</div>
+      <div><strong>Exact Spot:</strong> {{ sapling.location_detail }}</div>
+      <div><strong>Plantation Date:</strong> {{ sapling.plantation_date }}</div>
+      <div><strong>Planter:</strong> {{ sapling.planter_name }}</div>
+      <div><strong>Drive:</strong> {{ sapling.drive.title if sapling.drive else 'Independent Drive' }}</div>
+      <div><strong>GPS Coordinates:</strong> {{ (sapling.latitude|string + ', ' + sapling.longitude|string) if sapling.latitude is not none else 'Not recorded' }}</div>
+      <div><strong>Watering Cycle:</strong> Every {{ sapling.watering_interval_days }} days</div>
+      <div>
+        <strong>Tree Adoption:</strong>
+        {% if sapling.adopted_by %}
+          <span class="badge badge-alive">Adopted by {{ sapling.adopted_by }}</span>
+        {% else %}
+          <span class="kpi-note">Available for adoption</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if current_user and not sapling.adopted_by %}
+      <form action="{{ url_for('saplings.adopt_sapling', sapling_code=sapling.sapling_code) }}" method="post" style="margin-top:1rem;display:flex;gap:0.5rem;">
+        <input type="text" name="adopted_by" value="{{ current_user.full_name }}" placeholder="Adopter Name" required />
+        <button type="submit" class="btn btn-sm btn-primary">Adopt Tree</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <!-- Initial Photo & Latest Status -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📸 Field Imagery &amp; Latest Check</h2>
+    </div>
+    {% if sapling.initial_photo %}
+      <img src="{{ url_for('static', filename=sapling.initial_photo) }}" alt="Initial sapling photo" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:0.85rem;border:1px solid var(--slate-200);" />
+    {% else %}
+      <div style="background:var(--mint-50);border:1px dashed var(--mint-100);border-radius:10px;padding:1.25rem;text-align:center;margin-bottom:0.85rem;">
+        <img src="{{ url_for('static', filename='img/empty-sapling.svg') }}" alt="Sapling illustration" style="width:72px;" />
+        <div class="kpi-note">No initial photo uploaded</div>
+      </div>
+    {% endif %}
+
+    {% if latest %}
+      <div style="font-size:0.88rem;display:flex;flex-direction:column;gap:0.35rem;">
+        <div><strong>Latest Check:</strong> {{ latest.inspection_date }} ({{ latest.milestone_tag }})</div>
+        <div><strong>Inspector:</strong> {{ latest.inspector_name }}</div>
+        <div><strong>Height:</strong> {{ (latest.height_cm|string + ' cm') if latest.height_cm is not none else 'Not measured' }}</div>
+        <div><strong>Notes:</strong> {{ latest.notes or '—' }}</div>
+      </div>
+    {% else %}
+      <div class="flash flash-info" style="margin-top:0.5rem;">
+        <span>This sapling has <strong>no inspection records yet</strong> and is classified as Uninspected (Pending Verification).</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- QR Tag Card -->
+  <div class="card" style="text-align:center;">
+    <div class="card-header">
+      <h2 class="card-title">📷 Unique Sapling QR Code</h2>
+    </div>
+    {% if sapling.qr_code_path %}
+      <img src="{{ url_for('static', filename=sapling.qr_code_path) }}" alt="QR Code for {{ sapling.sapling_code }}" style="width:180px;height:180px;margin:0.4rem auto;border:1px solid var(--slate-200);border-radius:12px;padding:6px;background:#fff;" />
+    {% endif %}
+    <div style="font-weight:800;color:var(--forest-900);margin-top:0.35rem;">{{ sapling.sapling_code }}</div>
+    <p class="kpi-note" style="margin-bottom:0.9rem;">Scanning this QR opens this live monitoring page.</p>
+    <div style="display:flex;justify-content:center;gap:0.5rem;" class="no-print">
+      <a href="{{ url_for('saplings.download_qr', sapling_code=sapling.sapling_code) }}" class="btn btn-sm btn-primary">Download PNG</a>
+      <a href="{{ url_for('saplings.qr_print_sheet', code=sapling.sapling_code) }}" class="btn btn-sm btn-outline">Print Label</a>
+    </div>
+  </div>
+</div>
+
+<!-- 7 / 30 / 60 / 90 Day Monitoring Milestones -->
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">⏱️ Monitoring Milestones (7, 30, 60 &amp; 90 Days)</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.85rem;">
+    {% for m in sapling.milestone_progress %}
+      <div style="padding:0.9rem;border-radius:10px;border:1px solid var(--slate-200);background:var(--slate-50);display:flex;justify-content:space-between;align-items:center;">
+        <strong>{{ m.label }}</strong>
+        <span class="badge {{ 'badge-completed' if m.status == 'Completed' else ('badge-overdue' if m.status == 'Overdue' else ('badge-due' if m.status == 'Due Now' else 'badge-upcoming')) }}">
+          {{ m.status }}
+        </span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Full Append-Only Inspection Timeline -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🩺 Inspection History Timeline ({{ sapling.inspections|length }})</h2>
+      {% if current_user %}
+        <a href="{{ url_for('inspections.add_inspection', sapling_code=sapling.sapling_code) }}" class="btn btn-sm btn-primary">+ Add Inspection</a>
+      {% endif %}
+    </div>
+    {% if sapling.inspections %}
+      <div class="timeline">
+        {% for rec in sapling.inspections %}
+          <div class="timeline-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+              <div>
+                <strong>{{ rec.inspection_date }}</strong>
+                <span class="badge badge-blue">{{ rec.milestone_tag }}</span>
+              </div>
+              <span class="badge {{ 'badge-alive' if rec.condition == 'Alive' else ('badge-attention' if rec.condition == 'Needs Attention' else 'badge-dead') }}">{{ rec.condition }}</span>
+            </div>
+            <div class="kpi-note" style="margin-bottom:0.35rem;">
+              Inspector: <strong>{{ rec.inspector_name }}</strong>
+              {% if rec.height_cm is not none %} &bull; Height: <strong>{{ rec.height_cm }} cm</strong>{% endif %}
+              &bull; Watering: <strong>{{ 'Done' if rec.watering_done else 'Not done' }}</strong>
+            </div>
+            {% if rec.notes %}<p style="font-size:0.88rem;color:var(--slate-700);">{{ rec.notes }}</p>{% endif %}
+            {% if rec.watering_details %}<div class="kpi-note">Maintenance: {{ rec.watering_details }}</div>{% endif %}
+            {% if rec.action_required %}<div style="font-size:0.84rem;color:var(--amber-600);font-weight:600;margin-top:0.25rem;">Action Required: {{ rec.action_required }}</div>{% endif %}
+            {% if rec.photo_path %}
+              <img src="{{ url_for('static', filename=rec.photo_path) }}" alt="Inspection photo" style="margin-top:0.55rem;max-width:220px;border-radius:8px;border:1px solid var(--slate-200);" />
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:1.5rem;">
+        <p>No inspections recorded yet. Earlier history will accumulate here as checks are logged.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Care Actions & Replacements -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🛠️ Care Action &amp; Replacement History</h2>
+    </div>
+    {% if sapling.care_actions %}
+      <div style="display:flex;flex-direction:column;gap:0.7rem;">
+        {% for c in sapling.care_actions %}
+          <div style="padding:0.8rem;border-radius:10px;border:1px solid var(--slate-200);background:var(--slate-50);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>{{ c.alert_type }} — {{ c.action_date }}</strong>
+              <span class="badge {{ 'badge-resolved' if c.status == 'Resolved' else 'badge-inprogress' }}">{{ c.status }}</span>
+            </div>
+            <div style="font-size:0.88rem;margin-top:0.3rem;">{{ c.action_taken }}</div>
+            <div class="kpi-note">By {{ c.performed_by }}{% if c.notes %} &bull; {{ c.notes }}{% endif %}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="page-subtitle">No care interventions logged for this sapling.</p>
+    {% endif %}
+
+    {% if sapling.replacements_for %}
+      <div style="margin-top:1rem;padding:0.85rem;background:var(--mint-50);border:1px solid var(--mint-100);border-radius:10px;">
+        <strong>Replacement Record:</strong>
+        {% for rep in sapling.replacements_for %}
+          <div class="kpi-note">
+            Replaced on {{ rep.replacement_date }} by {{ rep.replaced_by }} ({{ rep.reason }}).
+            {% if rep.replacement_sapling %}
+              New sapling: <a href="{{ url_for('saplings.sapling_details', sapling_code=rep.replacement_sapling.sapling_code) }}"><strong>{{ rep.replacement_sapling.sapling_code }}</strong></a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

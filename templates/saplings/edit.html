@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ sapling.sapling_code }} — GreenWatch{% endblock %}
+{% block topbar_title %}Edit Sapling {{ sapling.sapling_code }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Edit Sapling: {{ sapling.sapling_code }}</h1>
+    <p class="page-subtitle">Update metadata or GPS coordinates. Inspection history and QR tag remain intact.</p>
+  </div>
+  <a href="{{ url_for('saplings.sapling_details', sapling_code=sapling.sapling_code) }}" class="btn btn-outline">← Back to Details</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <form action="{{ url_for('saplings.edit_sapling', sapling_code=sapling.sapling_code) }}" method="post" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="species_name">Species Name *</label>
+        <input type="text" id="species_name" name="species_name" value="{{ sapling.species_name }}" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="zone_id">Zone *</label>
+          <select id="zone_id" name="zone_id" required>
+            {% for z in zones %}
+              <option value="{{ z.id }}" {{ 'selected' if sapling.zone_id == z.id }}>{{ z.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="plantation_date">Plantation Date *</label>
+          <input type="date" id="plantation_date" name="plantation_date" value="{{ sapling.plantation_date.isoformat() }}" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="location_detail">Location Description *</label>
+        <input type="text" id="location_detail" name="location_detail" value="{{ sapling.location_detail }}" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="planter_name">Planter Name *</label>
+          <input type="text" id="planter_name" name="planter_name" value="{{ sapling.planter_name }}" required />
+        </div>
+        <div class="form-group">
+          <label for="volunteer_id">Volunteer Profile</label>
+          <select id="volunteer_id" name="volunteer_id">
+            <option value="">None</option>
+            {% for v in volunteers %}
+              <option value="{{ v.id }}" {{ 'selected' if sapling.volunteer_id == v.id }}>{{ v.display_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="drive_id">Plantation Drive</label>
+          <select id="drive_id" name="drive_id">
+            <option value="">Independent</option>
+            {% for d in drives %}
+              <option value="{{ d.id }}" {{ 'selected' if sapling.drive_id == d.id }}>{{ d.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="watering_interval_days">Watering Interval (Days)</label>
+          <input type="number" id="watering_interval_days" name="watering_interval_days" value="{{ sapling.watering_interval_days }}" min="1" max="60" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="latitudeInput">Latitude</label>
+          <input type="text" id="latitudeInput" name="latitude" value="{{ sapling.latitude or '' }}" />
+        </div>
+        <div class="form-group">
+          <label for="longitudeInput">Longitude</label>
+          <input type="text" id="longitudeInput" name="longitude" value="{{ sapling.longitude or '' }}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="initial_photo">Replace Initial Photo (Optional)</label>
+        <input type="file" id="initial_photo" name="initial_photo" accept="image/*" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Changes</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📍 Update Coordinates</h2>
+      <button type="button" id="useCurrentGpsBtn" class="btn btn-sm btn-secondary">Use My GPS</button>
+    </div>
+    <div id="coordinatePickerMap" class="map-picker" style="height:400px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => initCoordinatePicker({{ sapling.latitude or 28.6902 }}, {{ sapling.longitude or 77.2102 }}));
+</script>
+{% endblock %}

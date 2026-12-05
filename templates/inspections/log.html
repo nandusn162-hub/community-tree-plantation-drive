@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Inspection Log — GreenWatch{% endblock %}
+{% block topbar_title %}Dated Inspection History Log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Inspection Log ({{ total_items }} Records)</h1>
+    <p class="page-subtitle">Append-only audit trail preserving all 7, 30, 60, 90-day and periodic field inspections.</p>
+  </div>
+  <a href="{{ url_for('inspections.add_inspection') }}" class="btn btn-primary">+ Add New Inspection</a>
+</div>
+
+{% if overdue_saplings %}
+  <div class="flash flash-warning" style="margin-bottom:1.25rem;">
+    <div>
+      <strong>{{ overdue_saplings|length }} sapling(s) have overdue milestone inspections:</strong>
+      {% for s in overdue_saplings[:6] %}
+        <a href="{{ url_for('inspections.add_inspection', sapling_code=s.sapling_code) }}" class="badge badge-overdue" style="margin-left:0.3rem;">{{ s.sapling_code }}</a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<form method="get" action="{{ url_for('inspections.inspection_log') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="q">Search Sapling ID / Species / Inspector</label>
+    <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="SAP-2026-0001 or Inspector" />
+  </div>
+  <div class="form-group">
+    <label for="condition">Condition</label>
+    <select id="condition" name="condition">
+      <option value="">All Conditions</option>
+      {% for c in ['Alive', 'Needs Attention', 'Dead'] %}
+        <option value="{{ c }}" {{ 'selected' if filters.condition == c }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="milestone">Milestone</label>
+    <select id="milestone" name="milestone">
+      <option value="">All Milestones</option>
+      {% for m in ['7-Day', '30-Day', '60-Day', '90-Day', 'Periodic'] %}
+        <option value="{{ m }}" {{ 'selected' if filters.milestone == m }}>{{ m }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="zone_id">Zone</label>
+    <select id="zone_id" name="zone_id">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+        <option value="{{ z.id }}" {{ 'selected' if filters.zone_id == z.id }}>{{ z.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('inspections.inspection_log') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<div class="card">
+  {% if records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Sapling</th>
+            <th>Milestone</th>
+            <th>Condition</th>
+            <th>Height</th>
+            <th>Watering</th>
+            <th>Inspector &amp; Notes</th>
+            <th>Action Required</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td><strong>{{ r.inspection_date }}</strong></td>
+              <td>
+                <a href="{{ url_for('saplings.sapling_details', sapling_code=r.sapling.sapling_code) }}">
+                  <strong>{{ r.sapling.sapling_code }}</strong>
+                </a>
+                <div class="kpi-note">{{ r.sapling.species_name.split(' (')[0] }} &bull; {{ r.sapling.zone.code if r.sapling.zone }}</div>
+              </td>
+              <td><span class="badge badge-blue">{{ r.milestone_tag }}</span></td>
+              <td>
+                <span class="badge {{ 'badge-alive' if r.condition == 'Alive' else ('badge-attention' if r.condition == 'Needs Attention' else 'badge-dead') }}">
+                  {{ r.condition }}
+                </span>
+              </td>
+              <td>{{ (r.height_cm|string + ' cm') if r.height_cm is not none else '—' }}</td>
+              <td>{{ '✅ Done' if r.watering_done else '⚠️ Pending' }}</td>
+              <td style="max-width:280px;">
+                <div><strong>{{ r.inspector_name }}</strong></div>
+                <div class="kpi-note">{{ r.notes or 'No notes' }}</div>
+              </td>
+              <td>{{ r.action_required or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+      <div class="pagination">
+        {% for p_num in range(1, total_pages + 1) %}
+          <a href="{{ url_for('inspections.inspection_log', page=p_num, q=filters.q, condition=filters.condition, milestone=filters.milestone, zone_id=filters.zone_id) }}"
+             class="page-link {{ 'active' if p_num == page }}">{{ p_num }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p>No inspection records match your filters.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

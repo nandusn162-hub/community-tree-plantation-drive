@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Print QR Labels — GreenWatch{% endblock %}
+{% block topbar_title %}Printable QR Field Labels{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1>Printable Sapling QR Labels ({{ saplings|length }})</h1>
+    <p class="page-subtitle">Cut along card borders and laminate before attaching to tree guards.</p>
+  </div>
+  <div style="display:flex;gap:0.65rem;">
+    <button type="button" onclick="window.print()" class="btn btn-primary">🖨️ Print Labels</button>
+    <a href="{{ url_for('saplings.qr_management') }}" class="btn btn-outline">← Back to QR Management</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem;">
+  {% for s in saplings %}
+    <div class="card" style="text-align:center;border:1.5px dashed #94a3b8;padding:1rem;">
+      <div style="font-size:0.74rem;font-weight:700;color:var(--forest-700);text-transform:uppercase;">GreenWatch Sapling Monitor</div>
+      {% if s.qr_code_path %}
+        <img src="{{ url_for('static', filename=s.qr_code_path) }}" alt="QR {{ s.sapling_code }}" style="width:145px;height:145px;margin:0.45rem auto;" />
+      {% endif %}
+      <div style="font-size:1rem;font-weight:800;color:var(--slate-900);">{{ s.sapling_code }}</div>
+      <div style="font-size:0.84rem;font-weight:600;color:var(--forest-800);">{{ s.species_name }}</div>
+      <div class="kpi-note">{{ s.zone.name if s.zone }} &bull; {{ s.plantation_date }}</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Sapling Registry — GreenWatch{% endblock %}
+{% block topbar_title %}Centralized Sapling Registry{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Sapling Registry ({{ total_items }})</h1>
+    <p class="page-subtitle">Search, filter, inspect, edit, or print QR tags for every planted sapling.</p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('saplings.register_sapling') }}" class="btn btn-primary">+ Register New Sapling</a>
+    <a href="{{ url_for('saplings.qr_management') }}" class="btn btn-secondary">📷 QR Scanner &amp; Labels</a>
+  </div>
+</div>
+
+<!-- Search & Filters -->
+<form method="get" action="{{ url_for('saplings.list_saplings') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="q">Search ID / Species / Location</label>
+    <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="SAP-2026-0001 or Neem" />
+  </div>
+  <div class="form-group">
+    <label for="zone_id">Zone</label>
+    <select id="zone_id" name="zone_id">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+        <option value="{{ z.id }}" {{ 'selected' if filters.zone_id == z.id }}>{{ z.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="planter">Planter / Volunteer</label>
+    <select id="planter" name="planter">
+      <option value="">All Planters</option>
+      {% for p in planters %}
+        <option value="{{ p }}" {{ 'selected' if filters.planter == p }}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="condition">Current Condition</label>
+    <select id="condition" name="condition">
+      <option value="">All Statuses</option>
+      {% for c in ['Alive', 'Needs Attention', 'Dead', 'Uninspected'] %}
+        <option value="{{ c }}" {{ 'selected' if filters.condition == c }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="date_from">Planted From</label>
+    <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}" />
+  </div>
+  <div class="form-group">
+    <label for="date_to">Planted To</label>
+    <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}" />
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('saplings.list_saplings') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<div class="card">
+  {% if saplings %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sapling ID</th>
+            <th>Species</th>
+            <th>Zone &amp; Location</th>
+            <th>Plantation Date</th>
+            <th>Planter</th>
+            <th>Latest Status</th>
+            <th>QR</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in saplings %}
+            {% set cond = s.current_condition %}
+            <tr>
+              <td>
+                <a href="{{ url_for('saplings.sapling_details', sapling_code=s.sapling_code) }}">
+                  <strong>{{ s.sapling_code }}</strong>
+                </a>
+                <div class="kpi-note">{{ s.days_since_plantation }}d old</div>
+              </td>
+              <td>{{ s.species_name }}</td>
+              <td>
+                <div>{{ s.zone.name if s.zone else '—' }}</div>
+                <div class="kpi-note">{{ s.location_detail }}</div>
+              </td>
+              <td>{{ s.plantation_date }}</td>
+              <td>{{ s.planter_name }}</td>
+              <td>
+                <span class="badge {{ 'badge-alive' if cond == 'Alive' else ('badge-attention' if cond == 'Needs Attention' else ('badge-dead' if cond == 'Dead' else 'badge-uninspected')) }}">
+                  {{ cond }}
+                </span>
+                <div class="kpi-note">{{ s.inspections|length }} inspection(s)</div>
+              </td>
+              <td>
+                {% if s.qr_code_path %}
+                  <a href="{{ url_for('saplings.download_qr', sapling_code=s.sapling_code) }}" title="Download QR PNG">
+                    <img src="{{ url_for('static', filename=s.qr_code_path) }}" alt="QR {{ s.sapling_code }}" class="thumb-img" style="width:42px;height:42px;" />
+                  </a>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  <a href="{{ url_for('saplings.sapling_details', sapling_code=s.sapling_code) }}" class="btn btn-sm btn-outline">Details</a>
+                  <a href="{{ url_for('inspections.add_inspection', sapling_code=s.sapling_code) }}" class="btn btn-sm btn-secondary">Inspect</a>
+                  <a href="{{ url_for('saplings.edit_sapling', sapling_code=s.sapling_code) }}" class="btn btn-sm btn-outline">Edit</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+      <div class="pagination">
+        {% for p_num in range(1, total_pages + 1) %}
+          <a href="{{ url_for('saplings.list_saplings', page=p_num, q=filters.q, zone_id=filters.zone_id, planter=filters.planter, condition=filters.condition, date_from=filters.date_from, date_to=filters.date_to) }}"
+             class="page-link {{ 'active' if p_num == page }}">{{ p_num }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <img src="{{ url_for('static', filename='img/empty-sapling.svg') }}" alt="No saplings found" />
+      <h3>No saplings matched your filters</h3>
+      <p style="margin:0.4rem 0 1rem;">Try clearing your search filters or register a new sapling.</p>
+      <a href="{{ url_for('saplings.register_sapling') }}" class="btn btn-primary">+ Register Sapling</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

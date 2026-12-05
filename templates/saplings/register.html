@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Register New Sapling — GreenWatch{% endblock %}
+{% block topbar_title %}Register New Sapling{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Register New Sapling</h1>
+    <p class="page-subtitle">Assign a unique Sapling ID, capture plantation metadata, pick GPS coordinates, and auto-generate a QR code.</p>
+  </div>
+  <a href="{{ url_for('saplings.list_saplings') }}" class="btn btn-outline">← Back to Registry</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🌱 Sapling Details</h2>
+    </div>
+    <form action="{{ url_for('saplings.register_sapling') }}" method="post" enctype="multipart/form-data">
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="sapling_code">Unique Sapling ID *</label>
+          <input type="text" id="sapling_code" name="sapling_code" value="{{ suggested_code }}" required />
+        </div>
+        <div class="form-group">
+          <label for="species_name">Species Name *</label>
+          <input type="text" id="species_name" name="species_name" placeholder="e.g. Neem (Azadirachta indica)" list="speciesSuggestions" required />
+          <datalist id="speciesSuggestions">
+            <option value="Neem (Azadirachta indica)">
+            <option value="Peepal (Ficus religiosa)">
+            <option value="Banyan (Ficus benghalensis)">
+            <option value="Ashoka (Saraca asoca)">
+            <option value="Jamun (Syzygium cumini)">
+            <option value="Arjun (Terminalia arjuna)">
+            <option value="Gulmohar (Delonix regia)">
+            <option value="Amaltas (Cassia fistula)">
+          </datalist>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="zone_id">Plantation Zone / Area *</label>
+          <select id="zone_id" name="zone_id" required>
+            {% for z in zones %}
+              <option value="{{ z.id }}">{{ z.name }} ({{ z.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="plantation_date">Plantation Date *</label>
+          <input type="date" id="plantation_date" name="plantation_date" value="{{ today }}" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="location_detail">Exact Spot / Plot Description *</label>
+        <input type="text" id="location_detail" name="location_detail" placeholder="e.g. Bio-Park East Path Plot C3" required />
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="planter_name">Planter / Volunteer Name *</label>
+          <input type="text" id="planter_name" name="planter_name" value="{{ current_user.full_name }}" required />
+        </div>
+        <div class="form-group">
+          <label for="volunteer_id">Link Volunteer Profile</label>
+          <select id="volunteer_id" name="volunteer_id">
+            <option value="">Auto / None</option>
+            {% for v in volunteers %}
+              <option value="{{ v.id }}" {{ 'selected' if current_user.volunteer_profile and current_user.volunteer_profile.id == v.id }}>{{ v.display_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="drive_id">Plantation Drive</label>
+          <select id="drive_id" name="drive_id">
+            <option value="">Independent Plantation</option>
+            {% for d in drives %}
+              <option value="{{ d.id }}">{{ d.title }} ({{ d.drive_date }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="watering_interval_days">Watering Reminder Interval (Days)</label>
+          <input type="number" id="watering_interval_days" name="watering_interval_days" value="7" min="1" max="60" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="latitudeInput">Latitude (Optional GPS)</label>
+          <input type="text" id="latitudeInput" name="latitude" placeholder="28.690200" />
+        </div>
+        <div class="form-group">
+          <label for="longitudeInput">Longitude (Optional GPS)</label>
+          <input type="text" id="longitudeInput" name="longitude" placeholder="77.210200" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="initial_photo">Initial Photograph (Optional)</label>
+        <input type="file" id="initial_photo" name="initial_photo" accept="image/*" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Register Sapling &amp; Generate QR Code</button>
+    </form>
+  </div>
+
+  <!-- Interactive Map Coordinate Picker -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📍 Pick Location on Map</h2>
+      <button type="button" id="useCurrentGpsBtn" class="btn btn-sm btn-secondary">Use My GPS</button>
+    </div>
+    <p class="page-subtitle" style="margin-bottom:0.85rem;">
+      Click anywhere on the OpenStreetMap below to populate GPS coordinates automatically, or click "Use My GPS".
+    </p>
+    <div id="coordinatePickerMap" class="map-picker" style="height:400px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => initCoordinatePicker(28.6902, 77.2102));
+</script>
+{% endblock %}

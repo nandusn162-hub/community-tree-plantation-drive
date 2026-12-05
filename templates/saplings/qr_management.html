@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}QR Code Management &amp; Scanner — GreenWatch{% endblock %}
+{% block topbar_title %}QR Code Management &amp; Field Scanner{% endblock %}
+
+{% block extra_head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>QR-Based Sapling Tracking</h1>
+    <p class="page-subtitle">Scan any sapling tag via browser camera, upload a QR image, search manually, or batch-print labels.</p>
+  </div>
+  <a href="{{ url_for('saplings.qr_print_sheet') }}" class="btn btn-primary">🖨️ Print All QR Labels</a>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.25rem;">
+  <!-- Browser Camera QR Scanner -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📷 Browser Camera QR Scanner</h2>
+      <span class="badge badge-alive">html5-qrcode</span>
+    </div>
+    <div id="qrReaderContainer" style="width:100%;min-height:220px;background:var(--slate-50);border:1px dashed var(--slate-200);border-radius:10px;margin-bottom:0.85rem;"></div>
+    <p id="qrScanStatus" class="kpi-note" style="margin-bottom:0.8rem;">Click "Start Camera" or upload a QR image to scan.</p>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+      <button type="button" id="startQrCameraBtn" class="btn btn-primary btn-sm">Start Camera</button>
+      <button type="button" id="stopQrCameraBtn" class="btn btn-outline btn-sm" disabled>Stop Camera</button>
+      <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
+        Upload QR Image
+        <input type="file" id="qrImageFileInput" accept="image/*" style="display:none;" />
+      </label>
+    </div>
+  </div>
+
+  <!-- Manual Sapling ID Fallback -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🔎 Manual Sapling ID Lookup (Fallback)</h2>
+    </div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">
+      If your device does not have a camera or permission is restricted, enter the Sapling ID printed beneath the QR label.
+    </p>
+    <form action="{{ url_for('saplings.lookup_sapling') }}" method="get" style="display:flex;gap:0.65rem;margin-bottom:1.2rem;">
+      <input type="text" name="sapling_code" placeholder="e.g. SAP-2026-0001" required />
+      <button type="submit" class="btn btn-primary">Open Details</button>
+    </form>
+
+    <div style="border-top:1px solid var(--slate-100);padding-top:1rem;">
+      <strong style="font-size:0.9rem;">Filter QR Gallery</strong>
+      <form action="{{ url_for('saplings.qr_management') }}" method="get" style="display:flex;gap:0.65rem;margin-top:0.5rem;">
+        <input type="text" name="q" value="{{ query_text }}" placeholder="Filter by ID or Species..." />
+        <button type="submit" class="btn btn-outline">Filter</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- QR Code Gallery -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">🏷️ Generated Sapling QR Tags ({{ saplings|length }})</h2>
+  </div>
+  {% if saplings %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:1rem;">
+      {% for s in saplings %}
+        {% set cond = s.current_condition %}
+        <div style="border:1px solid var(--slate-200);border-radius:12px;padding:0.95rem;text-align:center;background:var(--slate-50);">
+          {% if s.qr_code_path %}
+            <img src="{{ url_for('static', filename=s.qr_code_path) }}" alt="QR {{ s.sapling_code }}" style="width:130px;height:130px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--slate-200);" />
+          {% endif %}
+          <div style="font-weight:800;margin-top:0.45rem;color:var(--forest-900);">{{ s.sapling_code }}</div>
+          <div class="kpi-note">{{ s.species_name.split(' (')[0] }} &bull; {{ s.zone.code if s.zone }}</div>
+          <div style="margin:0.45rem 0;">
+            <span class="badge {{ 'badge-alive' if cond == 'Alive' else ('badge-attention' if cond == 'Needs Attention' else ('badge-dead' if cond == 'Dead' else 'badge-uninspected')) }}">{{ cond }}</span>
+          </div>
+          <div style="display:flex;gap:0.35rem;justify-content:center;flex-wrap:wrap;margin-top:0.55rem;">
+            <a href="{{ url_for('saplings.sapling_details', sapling_code=s.sapling_code) }}" class="btn btn-sm btn-outline">Open</a>
+            <a href="{{ url_for('saplings.download_qr', sapling_code=s.sapling_code) }}" class="btn btn-sm btn-primary">PNG</a>
+            <a href="{{ url_for('saplings.qr_print_sheet', code=s.sapling_code) }}" class="btn btn-sm btn-secondary">Print</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>No saplings found matching "{{ query_text }}".</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/qr_scanner.js') }}"></script>
+{% endblock %}

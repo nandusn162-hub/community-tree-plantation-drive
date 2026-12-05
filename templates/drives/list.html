@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Plantation Drives — GreenWatch{% endblock %}
+{% block topbar_title %}Community Plantation Drives &amp; Events{% endblock %}
+
+{% macro drives_body() %}
+<div class="page-header">
+  <div>
+    <h1>Community Plantation Drives</h1>
+    <p class="page-subtitle">Join upcoming plantation drives, track progress against targets, and engage the community.</p>
+  </div>
+  {% if current_user and current_user.is_admin %}
+    <button type="button" class="btn btn-primary" data-open-modal="createDriveModal">+ Create Plantation Drive</button>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  {% for item in drive_cards %}
+    {% set d = item.drive %}
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ d.title }}</h2>
+          <div class="kpi-note">{{ d.drive_date }} &bull; {{ d.location }}</div>
+        </div>
+        <span class="badge {{ 'badge-alive' if d.status == 'Completed' else ('badge-blue' if d.status == 'Active' else 'badge-upcoming') }}">{{ d.status }}</span>
+      </div>
+      <p style="font-size:0.9rem;color:var(--slate-700);margin-bottom:0.9rem;">{{ d.description }}</p>
+      <div style="margin-bottom:0.75rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.3rem;">
+          <span>Plantation Progress: <strong>{{ item.planted_count }} / {{ d.target_count }}</strong> saplings</span>
+          <span><strong>{{ item.progress_pct }}%</strong></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:{{ item.progress_pct }}%;"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;">
+        <div class="kpi-note">
+          Organizer: <strong>{{ d.organizer_name }}</strong> &bull; {{ item.participant_count }} volunteer(s) &bull; {{ item.alive_count }} alive
+        </div>
+        {% if current_user and current_user.volunteer_profile %}
+          {% if item.joined %}
+            <span class="badge badge-alive">✓ Enrolled</span>
+          {% else %}
+            <form action="{{ url_for('drives.join_drive', drive_id=d.id) }}" method="post">
+              <button type="submit" class="btn btn-sm btn-primary">Join Drive</button>
+            </form>
+          {% endif %}
+        {% elif not current_user %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline">Login to Join</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% if current_user and current_user.is_admin %}
+<div class="modal-backdrop" id="createDriveModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h2 class="card-title">Create Plantation Drive</h2>
+      <button type="button" class="flash-close" data-close-modal>&times;</button>
+    </div>
+    <form action="{{ url_for('drives.create_drive') }}" method="post">
+      <div class="form-group">
+        <label>Drive Title *</label>
+        <input type="text" name="title" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" name="drive_date" required />
+        </div>
+        <div class="form-group">
+          <label>Target Saplings</label>
+          <input type="number" name="target_count" value="50" min="1" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Location *</label>
+          <input type="text" name="location" required />
+        </div>
+        <div class="form-group">
+          <label>Zone</label>
+          <select name="zone_id">
+            <option value="">Select Zone</option>
+            {% for z in zones %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select name="status">
+          <option value="Upcoming">Upcoming</option>
+          <option value="Active">Active</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea name="description" rows="2"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Drive</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% block content %}{{ drives_body() }}{% endblock %}
+{% block public_content %}{{ drives_body() }}{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — GreenWatch{% endblock %}
+{% block topbar_title %}Administrator Control Panel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Admin Panel</h1>
+    <p class="page-subtitle">Manage user accounts, volunteer roles, plantation zones, drives, and sample database tools.</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+    <form action="{{ url_for('admin.load_sample_data') }}" method="post">
+      <input type="hidden" name="action" value="seed_if_empty" />
+      <button type="submit" class="btn btn-secondary">Load Sample Data (If Empty)</button>
+    </form>
+    <form action="{{ url_for('admin.load_sample_data') }}" method="post">
+      <input type="hidden" name="action" value="reset" />
+      <button type="submit" class="btn btn-danger" data-confirm="This will reset all current database tables and reload the default plantation sample dataset. Continue?">Reset &amp; Reload Sample Data</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.25rem;">
+  <!-- Create Plantation Zone -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">📍 Create Plantation Zone</h2></div>
+    <form action="{{ url_for('admin.create_zone') }}" method="post">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Zone Name *</label>
+          <input type="text" name="name" placeholder="e.g. Science Block Courtyard" required />
+        </div>
+        <div class="form-group">
+          <label>Zone Code *</label>
+          <input type="text" name="code" placeholder="e.g. Z-SBC" required />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Target Saplings</label>
+          <input type="number" name="target_saplings" value="40" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Latitude</label>
+          <input type="text" name="latitude" placeholder="28.6905" />
+        </div>
+        <div class="form-group">
+          <label>Longitude</label>
+          <input type="text" name="longitude" placeholder="77.2110" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Soil Type</label>
+          <input type="text" name="soil_type" value="Loamy" />
+        </div>
+        <div class="form-group">
+          <label>Area Description</label>
+          <input type="text" name="area_description" placeholder="Brief description..." />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Add Plantation Zone</button>
+    </form>
+  </div>
+
+  <!-- Existing Zones Summary -->
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">🗺️ Registered Zones ({{ zones|length }})</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Name</th><th>Soil</th><th>Target</th><th>Planted</th></tr></thead>
+        <tbody>
+          {% for z in zones %}
+            <tr>
+              <td><strong>{{ z.code }}</strong></td>
+              <td>{{ z.name }}</td>
+              <td>{{ z.soil_type }}</td>
+              <td>{{ z.target_saplings }}</td>
+              <td><strong>{{ z.saplings|length }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- User & Volunteer Role Management -->
+<div class="card">
+  <div class="card-header"><h2 class="card-title">👥 User &amp; Volunteer Accounts ({{ users|length }})</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Username / Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.full_name }}</strong></td>
+            <td>{{ u.username }} &bull; <span class="kpi-note">{{ u.email }}</span></td>
+            <td>
+              <form action="{{ url_for('admin.update_user_role', user_id=u.id) }}" method="post" style="display:flex;gap:0.4rem;align-items:center;">
+                <select name="role" style="width:auto;padding:0.25rem 0.5rem;">
+                  <option value="volunteer" {{ 'selected' if u.role == 'volunteer' }}>volunteer</option>
+                  <option value="admin" {{ 'selected' if u.role == 'admin' }}>admin</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline">Set</button>
+              </form>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-alive' if u.is_active else 'badge-dead' }}">
+                {{ 'Active' if u.is_active else 'Inactive' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:0.4rem;">
+                <form action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" method="post">
+                  <button type="submit" class="btn btn-sm {{ 'btn-warning' if u.is_active else 'btn-primary' }}">
+                    {{ 'Deactivate' if u.is_active else 'Activate' }}
+                  </button>
+                </form>
+                {% if u.volunteer_profile %}
+                  <a href="{{ url_for('volunteers.volunteer_profile', volunteer_id=u.volunteer_profile.id) }}" class="btn btn-sm btn-outline">Profile</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

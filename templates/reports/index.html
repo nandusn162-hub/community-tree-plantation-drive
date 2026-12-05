@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; CSV Export — GreenWatch{% endblock %}
+{% block topbar_title %}Reports &amp; CSV Export Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reports &amp; CSV Export Hub</h1>
+    <p class="page-subtitle">Generate live, database-backed CSV datasets and printable plantation monitoring summaries.</p>
+  </div>
+  <a href="{{ url_for('reports.summary_print') }}" class="btn btn-primary">🖨️ Printable Project Summary</a>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">1. Plantation Register</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Complete register of all {{ analytics.overall.total_planted }} saplings, zones, coordinates, planters, and current status.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='plantation_register') }}" class="btn btn-primary" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">2. Inspection History</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Full dated inspection audit trail preserving every 7/30/60/90-day and periodic check.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='inspection_history') }}" class="btn btn-primary" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">3. Survival Analysis</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Overall survival rate ({{ analytics.overall.survival_rate }}%), inspection coverage, and ecological impact estimates.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='survival_analysis') }}" class="btn btn-primary" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">4. Species-Wise Report</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Comparative survival rates and counts across all {{ analytics.species_stats|length }} planted species.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='species_report') }}" class="btn btn-secondary" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">5. Zone-Wise Report</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Performance and survival breakdown across {{ analytics.total_zones }} plantation zones.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='zone_report') }}" class="btn btn-secondary" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">6. Attention &amp; Overdue</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Flagged saplings needing care, overdue checks, watering, or dead replacement.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='attention_overdue') }}" class="btn btn-warning" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">7. Volunteer Contributions</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Summary of {{ analytics.total_volunteers }} community volunteers, saplings planted, and drives joined.</p>
+    <a href="{{ url_for('reports.export_csv', report_type='volunteer_summary') }}" class="btn btn-outline" style="width:100%;">Download CSV</a>
+  </div>
+
+  <div class="card" style="grid-column: span 2;">
+    <div class="card-header"><h2 class="card-title">8. Printable Plantation Summary</h2></div>
+    <p class="page-subtitle" style="margin-bottom:1rem;">Formatted executive report with KPIs, survival formula breakdown, species/zone tables, and open alerts ready for printing or PDF export.</p>
+    <a href="{{ url_for('reports.summary_print') }}" class="btn btn-primary">Open Printable Project Summary →</a>
+  </div>
+</div>
+{% endblock %}

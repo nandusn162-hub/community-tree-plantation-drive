@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Login &amp; Volunteer Registration — GreenWatch{% endblock %}
+
+{% block public_content %}
+<div style="max-width:940px;margin:1rem auto;">
+  <div class="grid-2">
+    <!-- Login Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">🔐 Sign In to GreenWatch</h2>
+        <span class="badge badge-alive">Session Auth</span>
+      </div>
+      <form action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" method="post">
+        <div class="form-group">
+          <label for="loginIdentifier">Username or Email</label>
+          <input type="text" id="loginIdentifier" name="identifier" placeholder="e.g. aarav@greenwatch.edu" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" name="password" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+      </form>
+
+      <div style="margin-top:1.25rem;padding:0.9rem;background:var(--mint-50);border:1px solid var(--mint-100);border-radius:10px;">
+        <div style="font-size:0.82rem;font-weight:700;color:var(--forest-900);margin-bottom:0.45rem;">Demo Login Credentials</div>
+        <div style="font-size:0.82rem;color:var(--slate-700);display:flex;flex-direction:column;gap:0.45rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span><strong>Admin:</strong> admin@greenwatch.edu / Admin@123</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="fillDemoLogin('admin@greenwatch.edu', 'Admin@123')">Fill</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span><strong>Volunteer:</strong> aarav@greenwatch.edu / Volunteer@123</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="fillDemoLogin('aarav@greenwatch.edu', 'Volunteer@123')">Fill</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Volunteer Registration Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">🌱 Register as a Volunteer</h2>
+        <span class="badge badge-blue">Community</span>
+      </div>
+      <form action="{{ url_for('auth.register') }}" method="post">
+        <div class="form-group">
+          <label for="regFullName">Full Name</label>
+          <input type="text" id="regFullName" name="full_name" placeholder="e.g. Sneha Patel" required />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" name="username" placeholder="snehapatel" required />
+          </div>
+          <div class="form-group">
+            <label for="regPhone">Phone (Optional)</label>
+            <input type="text" id="regPhone" name="phone" placeholder="+91-98..." />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" name="email" placeholder="sneha@community.org" required />
+        </div>
+        <div class="form-group">
+          <label for="regDept">Community Group / Team</label>
+          <input type="text" id="regDept" name="department" placeholder="e.g. Neighborhood Green Team" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input type="password" id="regPassword" name="password" minlength="6" required />
+          </div>
+          <div class="form-group">
+            <label for="regConfirm">Confirm Password</label>
+            <input type="password" id="regConfirm" name="confirm_password" minlength="6" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Volunteer Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

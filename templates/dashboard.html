@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Main Dashboard — GreenWatch{% endblock %}
+{% block topbar_title %}Main Monitoring Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Plantation &amp; Survival Monitoring Dashboard</h1>
+    <p class="page-subtitle">All figures and graphs are computed live from SQLite database records.</p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('saplings.register_sapling') }}" class="btn btn-primary">+ Register Sapling</a>
+    <a href="{{ url_for('inspections.add_inspection') }}" class="btn btn-secondary">+ Add Inspection</a>
+    <a href="{{ url_for('reports.summary_print') }}" class="btn btn-outline">Print Summary</a>
+  </div>
+</div>
+
+<!-- All 9 Mandatory Dashboard KPIs -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Saplings Planted</div>
+    <div class="kpi-value">{{ analytics.overall.total_planted }}</div>
+    <div class="kpi-note">Every registered sapling included</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Alive Saplings</div>
+    <div class="kpi-value" style="color:var(--forest-700);">{{ analytics.overall.alive }}</div>
+    <div class="kpi-note">Latest inspection = Alive</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-label">Needs Attention</div>
+    <div class="kpi-value" style="color:var(--amber-600);">{{ analytics.overall.needs_attention }}</div>
+    <div class="kpi-note">Require follow-up care</div>
+  </div>
+  <div class="kpi-card kpi-red">
+    <div class="kpi-label">Dead Saplings</div>
+    <div class="kpi-value" style="color:var(--red-600);">{{ analytics.overall.dead }}</div>
+    <div class="kpi-note">Eligible for replacement</div>
+  </div>
+  <div class="kpi-card kpi-slate">
+    <div class="kpi-label">Uninspected</div>
+    <div class="kpi-value" style="color:var(--slate-600);">{{ analytics.overall.uninspected }}</div>
+    <div class="kpi-note">Pending verification (not assumed alive)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Overall Survival Rate</div>
+    <div class="kpi-value">{{ analytics.overall.survival_rate }}%</div>
+    <div class="kpi-note">(Alive &divide; Total Planted) &times; 100</div>
+  </div>
+  <div class="kpi-card kpi-blue">
+    <div class="kpi-label">Inspection Coverage</div>
+    <div class="kpi-value">{{ analytics.overall.inspection_coverage }}%</div>
+    <div class="kpi-note">{{ analytics.overall.inspected }} saplings inspected</div>
+  </div>
+  <div class="kpi-card kpi-blue">
+    <div class="kpi-label">Total Plantation Zones</div>
+    <div class="kpi-value">{{ analytics.total_zones }}</div>
+    <div class="kpi-note">Active monitored sectors</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Volunteers</div>
+    <div class="kpi-value">{{ analytics.total_volunteers }}</div>
+    <div class="kpi-note">{{ analytics.total_drives }} community drives</div>
+  </div>
+</section>
+
+<!-- 6 Mandatory Charts -->
+<div class="grid-2" style="margin-bottom:1.25rem;">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📈 Survival Rate &amp; Coverage Trend</h2>
+      <span class="badge badge-alive">Historical</span>
+    </div>
+    <div class="chart-box"><canvas id="survivalTrendChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🥧 Health Status Breakdown</h2>
+      <span class="badge badge-uninspected">Uninspected Separated</span>
+    </div>
+    <div class="chart-box"><canvas id="healthPieChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📅 Monthly Plantation Graph</h2>
+    </div>
+    <div class="chart-box"><canvas id="monthlyPlantationChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🌿 Species-Wise Survival Comparison</h2>
+    </div>
+    <div class="chart-box"><canvas id="speciesSurvivalChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📍 Zone-Wise Survival Comparison</h2>
+    </div>
+    <div class="chart-box"><canvas id="zoneSurvivalChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">⏱️ Milestone Inspection Progress (7/30/60/90 Days)</h2>
+    </div>
+    <div class="chart-box"><canvas id="inspectionProgressChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Attention Alerts & Recent Inspections -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">🚨 Open Attention Alerts ({{ alert_summary.counts.total_open }})</h2>
+      <a href="{{ url_for('alerts.alerts_dashboard') }}" class="btn btn-sm btn-outline">Manage Alerts →</a>
+    </div>
+    {% if alert_summary.alerts %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sapling</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in alert_summary.alerts[:5] %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('saplings.sapling_details', sapling_code=a.sapling.sapling_code) }}"><strong>{{ a.sapling.sapling_code }}</strong></a>
+                  <div class="kpi-note">{{ a.sapling.species_name }}</div>
+                </td>
+                <td>{{ a.category }}</td>
+                <td>
+                  <span class="badge {{ 'badge-critical' if a.priority == 'Critical' else ('badge-high' if a.priority == 'High' else 'badge-medium') }}">{{ a.priority }}</span>
+                </td>
+                <td>
+                  <a href="{{ url_for('inspections.add_inspection', sapling_code=a.sapling.sapling_code) }}" class="btn btn-sm btn-outline">Inspect</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="page-subtitle">No open attention alerts! All saplings are on track.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">📋 Recent Field Inspections</h2>
+      <a href="{{ url_for('inspections.inspection_log') }}" class="btn btn-sm btn-outline">Full Log →</a>
+    </div>
+    {% if recent_inspections %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sapling</th>
+              <th>Date</th>
+              <th>Condition</th>
+              <th>Inspector</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_inspections %}
+              <tr>
+                <td><a href="{{ url_for('saplings.sapling_details', sapling_code=r.sapling.sapling_code) }}"><strong>{{ r.sapling.sapling_code }}</strong></a></td>
+                <td>{{ r.inspection_date }}</td>
+                <td>
+                  <span class="badge {{ 'badge-alive' if r.condition == 'Alive' else ('badge-attention' if r.condition == 'Needs Attention' else 'badge-dead') }}">{{ r.condition }}</span>
+                </td>
+                <td>{{ r.inspector_name }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="page-subtitle">No inspections logged yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  const dashboardAnalytics = {{ analytics | tojson }};
+  document.addEventListener("DOMContentLoaded", () => initDashboardCharts(dashboardAnalytics));
+</script>
+{% endblock %}

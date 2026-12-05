@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}GreenWatch — Community Tree Plantation &amp; Survival Monitor{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% set ep = request.endpoint or '' %}
+  {% if current_user and not (ep in ['main.home', 'auth.login', 'auth.register']) %}
+    <!-- Authenticated Application Shell -->
+    <div class="app-shell">
+      <aside class="sidebar" id="appSidebar">
+        <a href="{{ url_for('main.home') }}" class="brand">
+          <span class="brand-mark">🌿</span>
+          <span>GreenWatch</span>
+        </a>
+
+        <div class="sidebar-section">Overview</div>
+        <a href="{{ url_for('main.dashboard') }}" class="sidebar-link {{ 'active' if ep == 'main.dashboard' }}">
+          <span>📊 Dashboard</span>
+        </a>
+        <a href="{{ url_for('analytics.survival_analytics') }}" class="sidebar-link {{ 'active' if ep == 'analytics.survival_analytics' }}">
+          <span>📈 Survival Analytics</span>
+        </a>
+        <a href="{{ url_for('analytics.plantation_map') }}" class="sidebar-link {{ 'active' if ep == 'analytics.plantation_map' }}">
+          <span>🗺️ Plantation Map</span>
+        </a>
+
+        <div class="sidebar-section">Plant &amp; Monitor</div>
+        <a href="{{ url_for('saplings.list_saplings') }}" class="sidebar-link {{ 'active' if ep == 'saplings.list_saplings' }}">
+          <span>🌱 Sapling Registry</span>
+        </a>
+        <a href="{{ url_for('saplings.register_sapling') }}" class="sidebar-link {{ 'active' if ep == 'saplings.register_sapling' }}">
+          <span>➕ Register Sapling</span>
+        </a>
+        <a href="{{ url_for('saplings.qr_management') }}" class="sidebar-link {{ 'active' if ep == 'saplings.qr_management' }}">
+          <span>📷 QR Management</span>
+        </a>
+        <a href="{{ url_for('inspections.inspection_log') }}" class="sidebar-link {{ 'active' if ep == 'inspections.inspection_log' }}">
+          <span>📋 Inspection Log</span>
+        </a>
+        <a href="{{ url_for('inspections.add_inspection') }}" class="sidebar-link {{ 'active' if ep == 'inspections.add_inspection' }}">
+          <span>🩺 Add Inspection</span>
+        </a>
+
+        <div class="sidebar-section">Act &amp; Community</div>
+        <a href="{{ url_for('alerts.alerts_dashboard') }}" class="sidebar-link {{ 'active' if ep == 'alerts.alerts_dashboard' }}">
+          <span>🚨 Attention Alerts</span>
+        </a>
+        <a href="{{ url_for('notifications.notification_center') }}" class="sidebar-link {{ 'active' if ep == 'notifications.notification_center' }}">
+          <span>🔔 Reminders</span>
+          {% if unread_notifications_count > 0 %}
+            <span class="sidebar-pill">{{ unread_notifications_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('volunteers.list_volunteers') }}" class="sidebar-link {{ 'active' if ep.startswith('volunteers.') }}">
+          <span>🤝 Volunteers</span>
+        </a>
+        <a href="{{ url_for('drives.list_drives') }}" class="sidebar-link {{ 'active' if ep == 'drives.list_drives' }}">
+          <span>🌳 Plantation Drives</span>
+        </a>
+        <a href="{{ url_for('reports.reports_hub') }}" class="sidebar-link {{ 'active' if ep.startswith('reports.') }}">
+          <span>📥 Reports &amp; CSV</span>
+        </a>
+
+        {% if current_user.is_admin %}
+          <div class="sidebar-section">Administration</div>
+          <a href="{{ url_for('admin.admin_panel') }}" class="sidebar-link {{ 'active' if ep.startswith('admin.') }}">
+            <span>⚙️ Admin Panel</span>
+          </a>
+        {% endif %}
+
+        <div class="sidebar-section">Public Pages</div>
+        <a href="{{ url_for('main.home') }}" class="sidebar-link"><span>🏠 Home</span></a>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="menu-toggle" id="sidebarToggle" aria-label="Toggle Menu">☰</button>
+            <strong style="color:var(--forest-900);">{% block topbar_title %}Digital Survival-Rate Monitoring System{% endblock %}</strong>
+          </div>
+          <div class="topbar-right">
+            <a href="{{ url_for('notifications.notification_center') }}" class="btn btn-sm btn-outline">
+              🔔 Alerts {% if unread_notifications_count > 0 %}<span class="badge badge-high">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+            <span class="user-chip">
+              <span>{{ current_user.full_name }}</span>
+              <span class="badge badge-alive" style="text-transform:uppercase;">{{ current_user.role }}</span>
+            </span>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline">Sign Out</a>
+          </div>
+        </header>
+
+        <main class="page-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="flash-stack">
+                {% for category, msg in messages %}
+                  <div class="flash flash-{{ category }}">
+                    <span>{{ msg }}</span>
+                    <button type="button" class="flash-close" aria-label="Close">&times;</button>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <!-- Public / Auth Layout -->
+    <nav class="public-nav">
+      <div class="public-nav-inner">
+        <a href="{{ url_for('main.home') }}" class="brand">
+          <span class="brand-mark">🌿</span>
+          <span>GreenWatch</span>
+        </a>
+        <div class="nav-links">
+          <a href="{{ url_for('main.home') }}" class="{{ 'active' if ep == 'main.home' }}">Home</a>
+          <a href="{{ url_for('analytics.plantation_map') }}" class="{{ 'active' if ep == 'analytics.plantation_map' }}">Plantation Map</a>
+          <a href="{{ url_for('drives.list_drives') }}" class="{{ 'active' if ep == 'drives.list_drives' }}">Drives</a>
+          {% if current_user %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-primary">Open Dashboard</a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline">Sign Out</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline">Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-primary">Join as Volunteer</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+
+    <main class="public-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">
+                <span>{{ msg }}</span>
+                <button type="button" class="flash-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block public_content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

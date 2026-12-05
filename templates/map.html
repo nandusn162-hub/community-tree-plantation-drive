@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Interactive Plantation Map — GreenWatch{% endblock %}
+{% block topbar_title %}Interactive Plantation Map (Leaflet &amp; OpenStreetMap){% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% macro map_body() %}
+<div class="page-header">
+  <div>
+    <h1>Interactive Plantation Map</h1>
+    <p class="page-subtitle">Click any colored sapling marker to view its condition and jump to its monitoring profile.</p>
+  </div>
+  <span id="mapVisibleCount" class="badge badge-blue">Loading markers...</span>
+</div>
+
+<div class="filter-bar">
+  <div class="form-group">
+    <label for="mapZoneFilter">Filter by Zone</label>
+    <select id="mapZoneFilter">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+        <option value="{{ z.id }}">{{ z.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="mapSpeciesFilter">Filter by Species</label>
+    <select id="mapSpeciesFilter">
+      <option value="">All Species</option>
+      {% for sp in species_list %}
+        <option value="{{ sp }}">{{ sp }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="mapConditionFilter">Filter by Condition</label>
+    <select id="mapConditionFilter">
+      <option value="">All Statuses</option>
+      <option value="Alive">Alive (Green)</option>
+      <option value="Needs Attention">Needs Attention (Yellow)</option>
+      <option value="Dead">Dead (Red)</option>
+      <option value="Uninspected">Uninspected (Grey)</option>
+    </select>
+  </div>
+  <div style="display:flex;gap:0.65rem;align-items:center;padding-bottom:0.35rem;flex-wrap:wrap;">
+    <span class="badge badge-alive">● Alive</span>
+    <span class="badge badge-attention">● Needs Attention</span>
+    <span class="badge badge-dead">● Dead</span>
+    <span class="badge badge-uninspected">● Uninspected</span>
+  </div>
+</div>
+
+<div class="card">
+  <div id="plantationMap" class="map-container"></div>
+</div>
+{% endmacro %}
+
+{% block content %}{{ map_body() }}{% endblock %}
+{% block public_content %}{{ map_body() }}{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initPlantationMap("{{ url_for('analytics.api_map_data') }}");
+  });
+</script>
+{% endblock %}

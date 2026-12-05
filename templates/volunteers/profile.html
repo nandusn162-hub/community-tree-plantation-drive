@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ volunteer.display_name }} — Volunteer Profile{% endblock %}
+{% block topbar_title %}Volunteer Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ volunteer.display_name }}</h1>
+    <p class="page-subtitle">{{ volunteer.department }} &bull; Joined {{ volunteer.joined_at }}</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;">
+    <a href="{{ url_for('volunteers.certificate', volunteer_id=volunteer.id) }}" class="btn btn-primary">🏅 Digital Certificate</a>
+    <a href="{{ url_for('volunteers.list_volunteers') }}" class="btn btn-outline">← All Volunteers</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Saplings Planted</div>
+    <div class="kpi-value">{{ total_planted }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Alive Saplings</div>
+    <div class="kpi-value" style="color:var(--forest-700);">{{ alive_count }}</div>
+  </div>
+  <div class="kpi-card kpi-blue">
+    <div class="kpi-label">Volunteer Survival Rate</div>
+    <div class="kpi-value">{{ survival_rate }}%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Drives Joined</div>
+    <div class="kpi-value">{{ volunteer.drive_participations|length }}</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">👤 Profile Information</h2></div>
+    {% if can_edit %}
+      <form method="post" action="{{ url_for('volunteers.volunteer_profile', volunteer_id=volunteer.id) }}">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" value="{{ volunteer.display_name }}" required />
+        </div>
+        <div class="form-group">
+          <label>Department / Community</label>
+          <input type="text" name="department" value="{{ volunteer.department }}" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" name="phone" value="{{ volunteer.phone }}" />
+        </div>
+        <div class="form-group">
+          <label>Bio</label>
+          <textarea name="bio" rows="3">{{ volunteer.bio }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </form>
+    {% else %}
+      <p><strong>Email:</strong> {{ volunteer.user.email if volunteer.user }}</p>
+      <p><strong>Department:</strong> {{ volunteer.department }}</p>
+      <p><strong>Bio:</strong> {{ volunteer.bio }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">🌳 Participation &amp; Saplings</h2></div>
+    <h3 style="font-size:0.92rem;margin-bottom:0.5rem;">Drive Participation History</h3>
+    {% if volunteer.drive_participations %}
+      <ul style="padding-left:1.2rem;margin-bottom:1rem;">
+        {% for dp in volunteer.drive_participations %}
+          <li><strong>{{ dp.drive.title }}</strong> ({{ dp.drive.drive_date }}) — <em>{{ dp.role_in_drive }}</em></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="kpi-note" style="margin-bottom:1rem;">No drive participations logged yet.</p>
+    {% endif %}
+
+    <h3 style="font-size:0.92rem;margin-bottom:0.5rem;">Registered Saplings ({{ total_planted }})</h3>
+    {% if volunteer.saplings %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Species</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for s in volunteer.saplings %}
+              <tr>
+                <td><a href="{{ url_for('saplings.sapling_details', sapling_code=s.sapling_code) }}"><strong>{{ s.sapling_code }}</strong></a></td>
+                <td>{{ s.species_name }}</td>
+                <td>{{ s.current_condition }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
